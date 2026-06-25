@@ -1,0 +1,8 @@
+# 数据/模型/运行产物不入库
+workspace/
+assets/pieces/*
+assets/stars/*
+assets/backgrounds/*
+!assets/README.md
+*.pt
+__pycache__/

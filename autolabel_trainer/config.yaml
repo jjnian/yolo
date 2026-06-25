@@ -1,0 +1,71 @@
+# ============================================================
+#  自动标注 + 主动学习训练 配置文件
+#  工作流: 素材合成 -> 训练 -> 自动预标注 -> 人工修正 -> 重训 (循环)
+# ============================================================
+
+# ---- 工作区: 所有数据/标签/模型都放这里 ----
+workspace: workspace            # 相对本文件的目录, 也可写绝对路径
+
+# ---- 类别定义 ----
+# 棋子名字, 你有多少种就写多少. (示例为云顶之弈风格, 改成你自己的)
+pieces:
+  - akali
+  - garen
+  - lux
+  - jinx
+  - leesin
+
+# 星级数 (1星~N星)
+star_levels: 3
+
+# 类别命名方式:
+#   combined  -> 每个 (棋子, 星级) 是一个独立类, 如 akali_1star (推荐, 最简单)
+#   piece     -> 只检测棋子身份, 不分星级
+label_mode: combined
+
+# ---- 素材合成 (冷启动, 零手工标注) ----
+synth:
+  # 素材目录结构 (见 README):
+  #   assets/pieces/<棋子名>.png   每个棋子的透明底图标
+  #   assets/stars/star.png        单颗星图标 (透明底, 可选)
+  #   assets/backgrounds/*.png     棋盘背景图 (可选, 没有就用随机底色)
+  assets_dir: assets
+  num_images: 800                 # 生成多少张合成图
+  min_units: 3                    # 每张图最少放几个棋子
+  max_units: 9                    # 最多几个
+  img_size: 1280                  # 合成图边长
+  unit_scale: [0.06, 0.12]        # 棋子相对整图的尺寸范围
+  draw_stars: true                # 是否在棋子上方画星 (星级的判别特征)
+  include_stars_in_box: true      # 检测框是否把星星也框进去
+  val_ratio: 0.15
+
+# ---- 采集真实截图 ----
+capture:
+  # source 可选: screen / video / folder
+  source: screen
+  # screen 模式: 截屏区域 [left, top, width, height], null 表示整屏
+  region: null
+  interval: 1.0                   # screen 模式每隔几秒截一张
+  count: 200                      # 截多少张
+  video_path: ""                  # video 模式: 视频文件路径
+  video_every: 15                 # video 模式每隔几帧取一张
+  import_folder: ""               # folder 模式: 从这个目录导入已有图片
+
+# ---- 自动预标注 (用当前模型给真实图打框) ----
+autolabel:
+  conf: 0.25                      # 置信度阈值
+  iou: 0.6
+  # 主动学习: 按"最该让人看"的程度排序, 优先送修这些图
+  review_batch: 80                # 每轮挑多少张送人工修正
+  uncertainty: confidence         # confidence(低置信优先) / count(框最少优先)
+
+# ---- 训练 ----
+train:
+  base_model: yolo26n.pt          # 预训练权重 (n/s/m/l/x). 首次会自动下载
+  model_cfg: ""                   # 留空=用 base_model; 也可指定自定义 yaml
+  epochs: 100
+  imgsz: 1280
+  batch: 16
+  device: 0                       # GPU id; CPU 用 'cpu'
+  patience: 30
+  name: chess                     # runs 目录名
